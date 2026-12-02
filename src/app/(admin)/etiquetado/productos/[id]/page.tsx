@@ -61,6 +61,8 @@ export default async function ProductoPage({ params }: PageProps<"/etiquetado/pr
                 etiquetaAnchoCm: producto.etiquetaAnchoCm,
                 etiquetaAltoCm: producto.etiquetaAltoCm,
                 sellosVertical: producto.sellosVertical,
+                fabricanteExterno: producto.fabricanteExterno,
+                valoresDeclarados: producto.valoresDeclarados,
                 curado: camposDesdeProducto(producto),
                 idPosWeb: producto.idPosWeb,
                 publicarEnWeb: producto.publicarEnWeb,

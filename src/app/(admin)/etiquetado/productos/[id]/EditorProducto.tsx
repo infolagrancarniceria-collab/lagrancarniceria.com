@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   calcular,
   calcularRango,
@@ -37,6 +38,8 @@ export interface ProductoEditable {
   etiquetaAnchoCm: number | null;
   etiquetaAltoCm: number | null;
   sellosVertical: boolean;
+  fabricanteExterno: string | null;
+  valoresDeclarados: boolean;
   curado: CamposCurado;
   idPosWeb: number | null;
   publicarEnWeb: boolean;
@@ -154,6 +157,13 @@ export default function EditorProducto({
       <input type="hidden" name="items" value={JSON.stringify(items)} />
 
       <div className="flex min-w-0 flex-col gap-5">
+        {p?.valoresDeclarados && (
+          <p className="rounded-xl border border-gold bg-card p-3 text-sm">
+            <b>Producto de proveedor:</b> la tabla viene de la etiqueta del proveedor, cargada como el ingrediente de la receta. Para
+            corregir valores o ingredientes, edita ese ingrediente en <Link href="/etiquetado/ingredientes" className="underline">Ingredientes</Link>.
+            La energía se toma tal cual la declara el proveedor.
+          </p>
+        )}
         <fieldset className="grid gap-3 rounded-xl border border-card-border bg-card p-4 sm:grid-cols-2">
           <legend className="px-1 text-sm font-bold text-dark">Producto</legend>
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
@@ -184,6 +194,18 @@ export default function EditorProducto({
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             Instrucciones de uso
             <input name="instruccionesUso" defaultValue={p?.instruccionesUso ?? ""} className={input} placeholder="ej. Cocinar completamente antes de consumir." />
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            Elaborado por (solo si el producto lo fabrica otro)
+            <input
+              name="fabricanteExterno"
+              defaultValue={p?.fabricanteExterno ?? ""}
+              className={input}
+              placeholder="ej. Lácteos del Sur S.A., Av. X 123, Osorno. Res. Sanitaria N° … País de origen: Chile."
+            />
+            <span className="text-xs text-muted">
+              Si se completa, la etiqueta dice &quot;Elaborado por&quot; con este texto y &quot;Envasado por&quot; con sus datos del rótulo.
+            </span>
           </label>
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             Leyenda adicional (opcional)

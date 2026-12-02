@@ -231,6 +231,15 @@ model ProductoArtesanal {
   // disposición del Anexo 3 (de a dos por fila / en una fila).
   sellosVertical  Boolean @default(false)
 
+  // Producto de un proveedor, sin receta propia (ej. quesos): la tabla sale
+  // de la etiqueta del proveedor, cargada como un único ingrediente. La
+  // energía se toma tal cual (no se recalcula con 4/9/4).
+  valoresDeclarados Boolean @default(false)
+  // Texto del fabricante externo (nombre, domicilio, resolución, país). Si
+  // existe, la etiqueta dice "Elaborado por: <esto>" y "Envasado por: <datos
+  // del rótulo>".
+  fabricanteExterno String?
+
   // Diseño propio de la cara principal (imagen hecha en Canva, guardada en
   // Vercel Blob). Si existe, la etiqueta lo usa de fondo y encima pone los
   // sellos (cuadrante superior derecho) y los campos variables.

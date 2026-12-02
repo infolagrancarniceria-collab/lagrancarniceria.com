@@ -146,6 +146,7 @@ const productoSchema = z.object({
   etiquetaAnchoCm: numOpcional,
   etiquetaAltoCm: numOpcional,
   sellosVertical: check,
+  fabricanteExterno: textoOpcional,
   idPosWeb: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().nullable()),
   publicarEnWeb: check,
   items: z.preprocess(
@@ -256,4 +257,96 @@ export async function guardarDatosRotulo(_prev: EstadoForm, fd: FormData): Promi
   await prisma.datosRotulo.upsert({ where: { id: 1 }, create: { id: 1, ...parsed.data }, update: parsed.data });
   revalidatePath("/etiquetado", "layout");
   return { error: null, ok: "Guardado" };
+}
+
+// ---------------------------------------------------------------- productos de proveedor
+
+// Producto sin receta propia (ej. queso comprado a un proveedor): los valores
+// de su etiqueta se cargan como un único ingrediente y el producto es 100 %
+// ese ingrediente, así se reutiliza todo el cálculo (sellos, porciones,
+// etiqueta). La energía se toma tal cual la declara el proveedor.
+const proveedorSchema = z.object({
+  nombre: texto.min(1, "Falta el nombre del producto"),
+  fabricanteExterno: texto.min(1, "Falta quién lo elabora (fabricante del proveedor)"),
+  ingredientes: texto.min(1, "Copia la lista de ingredientes de la etiqueta del proveedor"),
+  alergeno: textoOpcional,
+  energiaKcal: numNoNeg,
+  proteinasG: numNoNeg,
+  grasaTotalG: numNoNeg,
+  grasaSatG: numNoNeg,
+  grasaMonoG: numNoNeg,
+  grasaPoliG: numNoNeg,
+  grasaTransG: numNoNeg,
+  colesterolMg: numNoNeg,
+  hcDispG: numNoNeg,
+  azucaresG: numNoNeg,
+  sodioMg: numNoNeg,
+  adicionaSodio: check,
+  adicionaAzucares: check,
+  adicionaGrasas: check,
+  porcionG: num.pipe(z.number().positive("La porción debe ser mayor a 0")),
+  porcionMedidaCasera: texto.min(1, "Falta la porción en medida casera"),
+  vidaUtilDias: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().positive().nullable()),
+  almacenamiento: textoOpcional,
+  instruccionesUso: textoOpcional,
+});
+
+export async function crearProductoProveedor(_prev: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  await requerirSesion();
+  const parsed = proveedorSchema.safeParse(Object.fromEntries(fd.entries()));
+  if (!parsed.success) return { error: primerError(parsed.error) };
+  const d = parsed.data;
+  if (d.grasaSatG + d.grasaMonoG + d.grasaPoliG + d.grasaTransG > d.grasaTotalG * 1.05 + 0.1) {
+    return { error: "La suma de grasas saturadas, mono, poli y trans supera la grasa total" };
+  }
+  let id: number;
+  try {
+    const creado = await prisma.$transaction(async (tx) => {
+      const ing = await tx.ingredienteNutricional.create({
+        data: {
+          nombre: `${d.nombre} (etiqueta del proveedor)`,
+          // La lista de ingredientes del proveedor tal cual: el rótulo la
+          // reproduce completa (textoIngredientes agrega el punto final).
+          nombreRotulo: d.ingredientes.replace(/\.\s*$/, ""),
+          fuente: "Etiqueta del proveedor",
+          notas: `Valores por 100 g copiados de la etiqueta de ${d.fabricanteExterno}.`,
+          energiaKcal: d.energiaKcal,
+          proteinasG: d.proteinasG,
+          grasaTotalG: d.grasaTotalG,
+          grasaSatG: d.grasaSatG,
+          grasaMonoG: d.grasaMonoG,
+          grasaPoliG: d.grasaPoliG,
+          grasaTransG: d.grasaTransG,
+          colesterolMg: d.colesterolMg,
+          hcDispG: d.hcDispG,
+          azucaresG: d.azucaresG,
+          sodioMg: d.sodioMg,
+          adicionaSodio: d.adicionaSodio,
+          adicionaAzucares: d.adicionaAzucares,
+          adicionaGrasas: d.adicionaGrasas,
+          alergeno: d.alergeno,
+        },
+      });
+      return tx.productoArtesanal.create({
+        data: {
+          nombre: d.nombre,
+          kgBase: 1,
+          mermaPct: 0,
+          porcionG: d.porcionG,
+          porcionMedidaCasera: d.porcionMedidaCasera,
+          vidaUtilDias: d.vidaUtilDias,
+          almacenamiento: d.almacenamiento,
+          instruccionesUso: d.instruccionesUso,
+          valoresDeclarados: true,
+          fabricanteExterno: d.fabricanteExterno,
+          items: { create: [{ ingredienteId: ing.id, cantidad: 1, unidad: "kg", porKgBase: true, orden: 0 }] },
+        },
+      });
+    });
+    id = creado.id;
+  } catch {
+    return { error: "Ya existe un producto o ingrediente con ese nombre" };
+  }
+  revalidatePath("/etiquetado", "layout");
+  redirect(`/etiquetado/productos/${id}`);
 }

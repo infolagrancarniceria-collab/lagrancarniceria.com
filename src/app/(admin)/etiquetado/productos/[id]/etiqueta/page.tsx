@@ -286,11 +286,25 @@ export default async function EtiquetaPage({ params, searchParams }: PageProps<"
       <div>
         <b>Contenido neto:</b> {netoG ? `${formatoEntero(netoG)} g` : "________ g"}
       </div>
-      {rotulo && (
-        <div>
-          <b>Elaborado por:</b> {rotulo.razonSocial}, {rotulo.domicilio}. {rotulo.resolucionSanitaria} País de origen:{" "}
-          {rotulo.paisOrigen}.{rotulo.contacto ? ` ${rotulo.contacto}` : ""}
-        </div>
+      {producto.fabricanteExterno ? (
+        <>
+          <div>
+            <b>Elaborado por:</b> {producto.fabricanteExterno}
+          </div>
+          {rotulo && (
+            <div>
+              <b>Envasado por:</b> {rotulo.razonSocial}, {rotulo.domicilio}. {rotulo.resolucionSanitaria}
+              {rotulo.contacto ? ` ${rotulo.contacto}` : ""}
+            </div>
+          )}
+        </>
+      ) : (
+        rotulo && (
+          <div>
+            <b>Elaborado por:</b> {rotulo.razonSocial}, {rotulo.domicilio}. {rotulo.resolucionSanitaria} País de origen:{" "}
+            {rotulo.paisOrigen}.{rotulo.contacto ? ` ${rotulo.contacto}` : ""}
+          </div>
+        )
       )}
     </div>
   );

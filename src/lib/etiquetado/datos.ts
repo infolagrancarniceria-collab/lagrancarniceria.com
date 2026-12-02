@@ -118,6 +118,7 @@ export function recetaDeProducto(p: ProductoArtesanal & { items: RecetaItem[] },
     mermaGrasaPct: p.mermaGrasaPct,
     huesoPct: p.huesoPct,
     tablaConHueso: p.tablaConHueso,
+    energiaDeTabla: p.valoresDeclarados,
     items: [...p.items].sort((a, b) => a.orden - b.orden).map(aItemReceta),
   };
 }

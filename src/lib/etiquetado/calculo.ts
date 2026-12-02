@@ -95,6 +95,9 @@ export interface Receta {
   // true = la tabla se declara por 100 g "tal como se vende" (con hueso);
   // false = por 100 g de parte comestible.
   tablaConHueso?: boolean;
+  // true = la energía se toma de los ingredientes tal cual (producto de
+  // proveedor con valores de su etiqueta); false = factores 4/9/4.
+  energiaDeTabla?: boolean;
 }
 
 // Modelo de curado por inmersión (balance de masa):
@@ -371,7 +374,9 @@ export function calcular(receta: Receta, ingredientes: Map<number, IngredienteCa
   // composición (el USDA usa factores específicos por alimento). El alcohol
   // de vinos/cerveza (7 kcal/g) se omite: en dosis de receta y con cocción
   // su aporte es despreciable.
-  totales.energiaKcal = 4 * totales.proteinasG + 9 * totales.grasaTotalG + 4 * totales.hcDispG;
+  if (!receta.energiaDeTabla) {
+    totales.energiaKcal = 4 * totales.proteinasG + 9 * totales.grasaTotalG + 4 * totales.hcDispG;
+  }
 
   // Paso 8: por 100 g de producto terminado y por porción.
   const huesoPct = Math.min(Math.max(receta.huesoPct ?? 0, 0), 80);

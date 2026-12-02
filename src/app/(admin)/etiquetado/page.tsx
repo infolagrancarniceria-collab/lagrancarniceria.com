@@ -24,9 +24,17 @@ export default async function EtiquetadoInicio() {
             Receta → tabla nutricional y sellos &quot;ALTO EN&quot; según el Manual de Etiquetado del MINSAL.
           </p>
         </div>
-        <Link href="/etiquetado/productos/nuevo" className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-background">
-          + Nuevo producto
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/etiquetado/productos/proveedor"
+            className="rounded-lg border border-accent px-4 py-2 text-sm font-bold text-accent"
+          >
+            + Producto de proveedor (sin receta)
+          </Link>
+          <Link href="/etiquetado/productos/nuevo" className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-background">
+            + Nuevo producto
+          </Link>
+        </div>
       </div>
 
       {!rotulo && (
