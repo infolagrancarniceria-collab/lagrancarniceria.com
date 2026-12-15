@@ -28,6 +28,7 @@ export default async function EtiquetadoLayout({ children }: LayoutProps<"/etiqu
               <Link href="/etiquetado/ingredientes">Ingredientes</Link>
               <Link href="/etiquetado/empresa">Datos del rótulo</Link>
               <Link href="/etiquetado/fotos">Fotos de productos</Link>
+              <Link href="/etiquetado/generales">Etiquetas generales</Link>
               <form action={salir} className="ml-auto">
                 <button className="text-background/70 underline">Salir</button>
               </form>
