@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
 import { SITIO_URL } from "@/lib/negocio";
 
-// Sitio de una sola página — no hace falta más que la home acá.
+// La home (todo el catálogo) y el formulario de reseñas.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: SITIO_URL, lastModified: new Date(), changeFrequency: "daily", priority: 1 }];
+  return [
+    { url: SITIO_URL, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
+    { url: `${SITIO_URL}/resena`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
+  ];
 }

@@ -316,3 +316,33 @@ model FotoProducto {
   url           String
   actualizadoEn DateTime @updatedAt
 }
+
+// Reseña dejada por un cliente en /resena (formulario público, ej. desde el
+// QR de la tarjeta). Nunca se publica sola: se muestra en la portada solo si
+// el cliente autorizó publicarla Y alguien la aprobó en /etiquetado/resenas.
+model Resena {
+  id               Int      @id @default(autoincrement())
+  nombre           String
+  // 1 a 5.
+  estrellas        Int
+  comentario       String
+  autorizaPublicar Boolean  @default(false)
+  // "pendiente" | "aprobada" | "oculta"
+  estado           String   @default("pendiente")
+  creadoEn         DateTime @default(now())
+
+  @@index([estado, creadoEn])
+}
+
+// Diseño propio para etiquetas generales (imagen hecha en Canva u otro
+// programa, guardada en Vercel Blob), con la medida a la que se imprime.
+model DisenoGeneral {
+  id       Int      @id @default(autoincrement())
+  nombre   String
+  url      String
+  anchoCm  Float
+  altoCm   Float
+  // "rect" | "circulo" (circulo recorta la imagen en círculo al imprimir).
+  forma    String   @default("rect")
+  creadoEn DateTime @default(now())
+}

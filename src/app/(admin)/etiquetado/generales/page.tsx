@@ -1,6 +1,10 @@
 import { requerirSesion } from "@/lib/etiquetado/auth";
 import { NEGOCIO_INSTAGRAM, NEGOCIO_TELEFONO, SITIO_URL } from "@/lib/negocio";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 import BotonImprimir from "../productos/[id]/etiqueta/BotonImprimir";
+import SubirDiseno from "./SubirDiseno";
+import { eliminarDisenoGeneral } from "./acciones";
 
 // Etiquetas generales de marca (sin información nutricional): para pegar por
 // fuera del envase, cajas, bolsas de productos crudos, sellos de regalo, etc.
@@ -37,13 +41,16 @@ const input = "rounded-lg border border-card-border bg-white px-3 py-2";
 export default async function EtiquetasGeneralesPage({ searchParams }: PageProps<"/etiquetado/generales">) {
   await requerirSesion();
   const sp = await searchParams;
+  const disenos = await prisma.disenoGeneral.findMany({ orderBy: { creadoEn: "desc" } });
+  const disenoId = Number(sp.diseno) || null;
+  const diseno = disenoId ? disenos.find((d) => d.id === disenoId) ?? null : null;
 
   const logo = sp.logo === "charcuteria" ? "charcuteria" : "carniceria";
-  const forma = sp.forma === "circulo" ? "circulo" : "rect";
+  const forma = diseno ? (diseno.forma === "circulo" ? "circulo" : "rect") : sp.forma === "circulo" ? "circulo" : "rect";
   const fondoClave = sp.fondo === "crema" || sp.fondo === "carbon" ? sp.fondo : "blanco";
   const colores = FONDOS[fondoClave];
-  const ancho = Math.min(numero(sp.ancho) ?? (forma === "circulo" ? 6 : 9), 19);
-  const alto = forma === "circulo" ? ancho : Math.min(numero(sp.alto) ?? 5, 27);
+  const ancho = diseno ? diseno.anchoCm : Math.min(numero(sp.ancho) ?? (forma === "circulo" ? 6 : 9), 19);
+  const alto = diseno ? diseno.altoCm : forma === "circulo" ? ancho : Math.min(numero(sp.alto) ?? 5, 27);
   const titulo = texto(sp.titulo);
   const mensajeClave = typeof sp.mensaje === "string" && sp.mensaje in MENSAJES ? sp.mensaje : "ninguno";
   const mensaje = mensajeClave === "ninguno" ? texto(sp.mensajeLibre) : MENSAJES[mensajeClave];
@@ -69,6 +76,24 @@ export default async function EtiquetasGeneralesPage({ searchParams }: PageProps
   const contactoPt = Math.max(5, Math.min(8, base * 0.6));
   const lineas = (titulo ? 1 : 0) + (mensaje ? 1 : 0) + (contacto ? 1 : 0);
   const logoAltoPct = forma === "circulo" ? (lineas === 0 ? 70 : 52) : lineas === 0 ? 82 : lineas === 1 ? 62 : 50;
+
+  // Diseño propio: la imagen a tamaño exacto (en círculo si corresponde).
+  const piezaDiseno = (k: number) => (
+    <div
+      key={k}
+      className="pieza-etiqueta"
+      style={{
+        width: `${ancho}cm`,
+        height: `${alto}cm`,
+        borderRadius: forma === "circulo" ? "50%" : 0,
+        outline: "1px dashed #999",
+        overflow: "hidden",
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={diseno!.url} alt="" style={{ width: "100%", height: "100%", objectFit: "fill", display: "block" }} />
+    </div>
+  );
 
   const pieza = (k: number) => (
     <div
@@ -117,7 +142,76 @@ export default async function EtiquetasGeneralesPage({ searchParams }: PageProps
           Etiquetas de marca para pegar por fuera del envase: cajas, bolsas de productos crudos, sellos de regalo. No reemplazan la
           etiqueta nutricional de los productos envasados.
         </p>
-        <form method="get" className="mt-4 grid gap-3 rounded-xl border border-card-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
+        <h2 id="mis-disenos" className="mt-5 text-lg font-bold text-dark">Mis diseños</h2>
+        <p className="text-sm text-muted">
+          Sube tus propios diseños (Canva u otro) con la medida a la que se imprimen. Después elige &quot;Usar&quot; y llena las hojas.
+        </p>
+        <SubirDiseno />
+        {disenos.length > 0 && (
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            {disenos.map((d) => (
+              <div
+                key={d.id}
+                className={`flex flex-col gap-2 rounded-xl border bg-card p-2 ${diseno?.id === d.id ? "border-accent ring-2 ring-accent" : "border-card-border"}`}
+              >
+                <div className="flex aspect-square items-center justify-center bg-surface">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={d.url}
+                    alt={d.nombre}
+                    className="max-h-full max-w-full object-contain"
+                    style={{ borderRadius: d.forma === "circulo" ? "50%" : 0 }}
+                  />
+                </div>
+                <p className="text-xs font-semibold leading-tight text-dark">{d.nombre}</p>
+                <p className="text-xs text-muted">
+                  {d.forma === "circulo" ? `Ø ${d.anchoCm} cm` : `${d.anchoCm} × ${d.altoCm} cm`}
+                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <Link href={`/etiquetado/generales?diseno=${d.id}&hojas=1`} className="rounded bg-accent px-2 py-1 text-xs font-bold text-background">
+                    Usar
+                  </Link>
+                  <form action={eliminarDisenoGeneral}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="text-xs text-offer underline">Eliminar</button>
+                  </form>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {diseno ? (
+          <form method="get" className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-accent bg-card p-4">
+            <input type="hidden" name="diseno" value={diseno.id} />
+            <p className="w-full text-sm">
+              Imprimiendo tu diseño <b>{diseno.nombre}</b> ({forma === "circulo" ? `Ø ${ancho} cm` : `${ancho} × ${alto} cm`}).{" "}
+              <Link href="/etiquetado/generales" className="text-accent underline">
+                Volver a las etiquetas con logo
+              </Link>
+            </p>
+            <label className="flex flex-col gap-1 text-sm">
+              Hoja
+              <select name="hoja" defaultValue={hoja} className={input}>
+                <option value="a4">A4</option>
+                <option value="carta">Carta</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              Hojas a llenar
+              <input name="hojas" defaultValue={hojas ?? ""} inputMode="numeric" className={input} placeholder="1" />
+            </label>
+            <button className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-background">Actualizar</button>
+            <BotonImprimir />
+            <span className="text-xs text-muted">
+              <b className="text-dark">
+                Caben {porHoja} por hoja {hoja === "carta" ? "carta" : "A4"}. Se imprimen {copias}.
+              </b>{" "}
+              Escala 100 % al imprimir.
+            </span>
+          </form>
+        ) : (
+        <form method="get" className="mt-5 grid gap-3 rounded-xl border border-card-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-4">
           <label className="flex flex-col gap-1 text-sm">
             Logo
             <select name="logo" defaultValue={logo} className={input}>
@@ -197,7 +291,8 @@ export default async function EtiquetasGeneralesPage({ searchParams }: PageProps
             </span>
           </div>
         </form>
-        {mensajeClave.startsWith("crudo") && (
+        )}
+        {!diseno && mensajeClave.startsWith("crudo") && (
           <p className="mt-3 rounded-xl border border-gold bg-card p-3 text-sm">
             La carne cruda que se pesa y envasa delante del cliente no necesita tabla nutricional, pero si la venden ya envasada
             (por ejemplo, al vacío en una feria), además de esta etiqueta necesita su rotulación completa: nombre, peso neto,
@@ -208,7 +303,7 @@ export default async function EtiquetasGeneralesPage({ searchParams }: PageProps
 
       <style>{`@page { size: ${hoja === "carta" ? "letter" : "A4"} portrait; margin: ${MARGEN_HOJA_CM * 10}mm; }`}</style>
       <div className="hoja-etiquetas mt-6 flex flex-wrap items-start" style={{ gap: `${SEP_PIEZAS_CM}cm` }}>
-        {Array.from({ length: copias }, (_, i) => pieza(i))}
+        {Array.from({ length: copias }, (_, i) => (diseno ? piezaDiseno(i) : pieza(i)))}
       </div>
     </div>
   );

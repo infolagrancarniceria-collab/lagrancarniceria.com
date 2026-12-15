@@ -1,18 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useUi } from "@/lib/ui";
 
 const NAV = [
-  { href: "#catalogo", label: "Catálogo" },
-  { href: "#historia", label: "Historia" },
-  { href: "#despacho", label: "Despacho" },
-  { href: "#faq", label: "FAQ" },
-  { href: "#contacto", label: "Contacto" },
-  { href: "#resenas", label: "Reseñas" },
-  { href: "#mis-pedidos", label: "Mis pedidos" },
+  { href: "/#catalogo", label: "Catálogo" },
+  { href: "/#historia", label: "Historia" },
+  { href: "/#despacho", label: "Despacho" },
+  { href: "/#faq", label: "FAQ" },
+  { href: "/#contacto", label: "Contacto" },
+  { href: "/#resenas", label: "Reseñas" },
+  { href: "/#mis-pedidos", label: "Mis pedidos" },
 ];
 
 export default function Header() {
@@ -23,7 +24,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-40 bg-background" style={{ borderBottom: "1px solid var(--card-border)" }}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <a href="#" className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3">
           <span
             className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full"
             style={{ border: "2px solid var(--gold)", background: "var(--card)" }}
@@ -34,7 +35,7 @@ export default function Header() {
             <span className="font-display text-lg text-dark">La Gran Carnicería</span>
             <span className="text-xs text-muted">Lun a Dom, 9:00–15:00</span>
           </span>
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-text lg:flex">
           {NAV.map((n) => (
