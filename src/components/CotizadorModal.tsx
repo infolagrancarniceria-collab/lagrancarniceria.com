@@ -5,6 +5,8 @@ import { useCatalogoData, opcionesCorte, opcionesUnidad as parseOpcionesUnidad }
 import { useCart, type Envasado } from "@/lib/cart";
 import { formatoCLP } from "@/lib/format";
 import { useUi } from "@/lib/ui";
+import { avisoPesoProducto } from "@/lib/avisoPeso";
+import AvisoPesoModal from "./AvisoPesoModal";
 import type { ProductoPublico } from "@/lib/types";
 import InfoNutricional from "@/components/InfoNutricional";
 import type { EtiquetaPublica } from "@/lib/etiquetado/datos";
@@ -72,6 +74,8 @@ function CotizadorFormulario({
   const [corte, setCorte] = useState<string | null>(opciones[0] ?? null);
   const [envasado, setEnvasado] = useState<Envasado | null>(esPeso ? "Tradicional" : null);
   const [instrucciones, setInstrucciones] = useState("");
+  const [mostrarAvisoPeso, setMostrarAvisoPeso] = useState(false);
+  const avisoPeso = useMemo(() => avisoPesoProducto(p), [p]);
   // Una elección de preparación por cada unidad pedida (ej. 3 pollos
   // enteros: ["Entero", "Entero", "Para la parrilla"]) — se mantiene del
   // mismo largo que cantidadUnidades (ver cambiarCantidadUnidades).
@@ -106,8 +110,13 @@ function CotizadorFormulario({
     setPesoKgTexto(formatoKgInput(gramos));
   }
 
+  // promoGramosMinimos es la cantidad mínima para que aplique la promo —
+  // en gramos si el producto es por peso, en unidades si es por unidad
+  // (mismo campo, la unidad la define p.unidad; ver comentario equivalente
+  // en ProductoForm.tsx del POS, donde se configura).
+  const cantidadMinimaPromo = esPeso ? pesoGramos : cantidadUnidades;
   const promoAplica =
-    esPeso && p.promoPrecioUnitario != null && p.promoGramosMinimos != null && pesoGramos >= p.promoGramosMinimos;
+    p.promoPrecioUnitario != null && p.promoGramosMinimos != null && cantidadMinimaPromo >= p.promoGramosMinimos;
   const precioEfectivo = promoAplica ? p.promoPrecioUnitario! : p.precio;
 
   const subtotal = esPeso ? Math.round((precioEfectivo * pesoGramos) / 1000) : precioEfectivo * cantidadUnidades;
@@ -162,6 +171,14 @@ function CotizadorFormulario({
       esPeso ? pesoGramos : cantidadUnidades
     );
     cerrarCotizador();
+  }
+
+  function alHacerClicAgregar() {
+    if (avisoPeso.length > 0) {
+      setMostrarAvisoPeso(true);
+      return;
+    }
+    confirmarAgregar();
   }
 
   return (
@@ -386,12 +403,23 @@ function CotizadorFormulario({
 
         <button
           type="button"
-          onClick={confirmarAgregar}
+          onClick={alHacerClicAgregar}
           className="mt-4 w-full rounded-lg py-3 text-sm font-semibold transition-colors duration-300"
           style={{ background: "var(--accent)", color: "var(--background)" }}
         >
           Agregar al pedido
         </button>
+
+        {mostrarAvisoPeso && (
+          <AvisoPesoModal
+            parrafos={avisoPeso}
+            onConfirmar={() => {
+              setMostrarAvisoPeso(false);
+              confirmarAgregar();
+            }}
+            onCancelar={() => setMostrarAvisoPeso(false)}
+          />
+        )}
     </div>
   );
 }
