@@ -5,6 +5,8 @@ import { useCatalogoData, opcionesCorte, opcionesUnidad as parseOpcionesUnidad }
 import { useCart, type Envasado } from "@/lib/cart";
 import { formatoCLP } from "@/lib/format";
 import { useUi } from "@/lib/ui";
+import { avisoPesoProducto } from "@/lib/avisoPeso";
+import AvisoPesoModal from "./AvisoPesoModal";
 import type { ProductoPublico } from "@/lib/types";
 
 const PESO_MINIMO = 250;
@@ -63,6 +65,8 @@ function CotizadorFormulario({
   const [corte, setCorte] = useState<string | null>(opciones[0] ?? null);
   const [envasado, setEnvasado] = useState<Envasado | null>(esPeso ? "Tradicional" : null);
   const [instrucciones, setInstrucciones] = useState("");
+  const [mostrarAvisoPeso, setMostrarAvisoPeso] = useState(false);
+  const avisoPeso = useMemo(() => avisoPesoProducto(p), [p]);
   // Una elección de preparación por cada unidad pedida (ej. 3 pollos
   // enteros: ["Entero", "Entero", "Para la parrilla"]) — se mantiene del
   // mismo largo que cantidadUnidades (ver cambiarCantidadUnidades).
@@ -158,6 +162,14 @@ function CotizadorFormulario({
       esPeso ? pesoGramos : cantidadUnidades
     );
     cerrarCotizador();
+  }
+
+  function alHacerClicAgregar() {
+    if (avisoPeso.length > 0) {
+      setMostrarAvisoPeso(true);
+      return;
+    }
+    confirmarAgregar();
   }
 
   return (
@@ -380,12 +392,23 @@ function CotizadorFormulario({
 
         <button
           type="button"
-          onClick={confirmarAgregar}
+          onClick={alHacerClicAgregar}
           className="mt-4 w-full rounded-lg py-3 text-sm font-semibold transition-colors duration-300"
           style={{ background: "var(--accent)", color: "var(--background)" }}
         >
           Agregar al pedido
         </button>
+
+        {mostrarAvisoPeso && (
+          <AvisoPesoModal
+            parrafos={avisoPeso}
+            onConfirmar={() => {
+              setMostrarAvisoPeso(false);
+              confirmarAgregar();
+            }}
+            onCancelar={() => setMostrarAvisoPeso(false)}
+          />
+        )}
     </div>
   );
 }

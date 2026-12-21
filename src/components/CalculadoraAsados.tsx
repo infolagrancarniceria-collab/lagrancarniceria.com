@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { useCatalogoData } from "@/lib/catalogoData";
 import { useCart } from "@/lib/cart";
 import { formatoCLP, formatoPeso, redondear50 } from "@/lib/format";
+import { avisoPesoProductos } from "@/lib/avisoPeso";
+import AvisoPesoModal from "./AvisoPesoModal";
 import type { ProductoPublico } from "@/lib/types";
 
 type Apetito = "liviano" | "normal" | "carnivoro";
@@ -73,6 +75,16 @@ export default function CalculadoraAsados() {
   }, [desglose, productos, corteElegido]);
 
   const totalCombo = combo.reduce((acc, c) => acc + c.precio, 0);
+  const avisoPeso = useMemo(() => avisoPesoProductos(combo.map((c) => c.producto)), [combo]);
+  const [mostrarAvisoPeso, setMostrarAvisoPeso] = useState(false);
+
+  function alHacerClicAgregar() {
+    if (avisoPeso.length > 0) {
+      setMostrarAvisoPeso(true);
+      return;
+    }
+    agregarCombo();
+  }
 
   function agregarCombo() {
     for (const c of combo) {
@@ -207,7 +219,7 @@ export default function CalculadoraAsados() {
               <span className="tabular text-base font-semibold text-accent">Total: {formatoCLP(totalCombo)}</span>
               <button
                 type="button"
-                onClick={agregarCombo}
+                onClick={alHacerClicAgregar}
                 className="rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-300"
                 style={{ background: "var(--accent)", color: "var(--background)" }}
               >
@@ -217,6 +229,17 @@ export default function CalculadoraAsados() {
           </div>
         )}
       </div>
+
+      {mostrarAvisoPeso && (
+        <AvisoPesoModal
+          parrafos={avisoPeso}
+          onConfirmar={() => {
+            setMostrarAvisoPeso(false);
+            agregarCombo();
+          }}
+          onCancelar={() => setMostrarAvisoPeso(false)}
+        />
+      )}
     </section>
   );
 }
